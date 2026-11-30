@@ -28,7 +28,7 @@ async function getJson(url, tries = 3) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': MAILTO ? `PustakaMangroveARK/1.0 (mailto:${MAILTO})` : 'PustakaMangroveARK/1.0', Accept: 'application/json' }, signal: AbortSignal.timeout(40000) });
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 160)}`);
       return await r.json();
     } catch (e) { err = e; if (/HTTP 4(?!29)/.test(e.message)) break; await sleep(2500 * (i + 1)); }
   }
@@ -62,7 +62,6 @@ async function crossref(tag, term) {
     u.searchParams.set('query.bibliographic', term);
     u.searchParams.set('filter', `from-index-date:${SINCE},type:journal-article`);
     u.searchParams.set('rows', '100'); u.searchParams.set('cursor', cursor); if (MAILTO) u.searchParams.set('mailto', MAILTO);
-    u.searchParams.set('select', 'DOI,title,abstract,issued,container-title,language,license,URL,type');
     const j = (await getJson(u)).message || {};
     for (const w of j.items || []) {
       const lic = (w.license || []).map((l) => l.URL).find(isCC) || null;
@@ -107,7 +106,7 @@ async function doaj(tag, term) {
   const out = [];
   for (let p = 1; p <= MAX_PAGES; p++) {
     const q = encodeURIComponent(`"${term}" AND bibjson.year:>=${SINCE.slice(0, 4)}`);
-    const j = await getJson(`https://doaj.org/api/search/articles/${q}?page=${p}&pageSize=100`);
+    const j = await getJson(`https://doaj.org/api/search/articles/${q}?page=${p}&pageSize=50`);
     const res = j.results || [];
     for (const w of res) {
       const b = w.bibjson || {};
@@ -115,12 +114,12 @@ async function doaj(tag, term) {
       const doi = (b.identifier || []).find((i) => i.type === 'doi')?.id;
       const url = (b.link || []).find((l) => l.type === 'fulltext')?.url || null;
       out.push(row('doaj', w.id, tag, {
-        doi, title: b.title, abstract: lic ? b.abstract : null, year: Number(b.year) || null,
+        doi, title: b.title, abstract: b.abstract, year: Number(b.year) || null,
         language: (b.journal?.language || [])[0]?.toLowerCase().slice(0, 2), venue: b.journal?.title,
-        oa_status: 'gold', oa_url: url, license: lic, landing: url,
+        oa_status: 'gold', oa_url: url, license: lic || 'CC0 (metadata DOAJ)', landing: url,
       }));
     }
-    if (res.length < 100) break;
+    if (res.length < 50) break;
     await sleep(600);
   }
   return out;
