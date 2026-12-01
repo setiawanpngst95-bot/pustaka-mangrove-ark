@@ -13,9 +13,9 @@ const PESISIR = '(mangrove OR bakau OR coral OR karang OR seagrass OR lamun OR c
 const QUERIES = [
   ['daerah-situbondo', `Situbondo AND ${PESISIR}`],
   ['daerah-banyuwangi', `Banyuwangi AND ${PESISIR}`],
-  ['daerah-baluran', 'Baluran'],
-  ['daerah-alas-purwo', '"Alas Purwo"'],
-  ['daerah-meru-betiri', '"Meru Betiri"'],
+  ['daerah-baluran', `Baluran AND ${PESISIR}`],
+  ['daerah-alas-purwo', `"Alas Purwo" AND ${PESISIR}`],
+  ['daerah-meru-betiri', `"Meru Betiri" AND ${PESISIR}`],
   ['daerah-selat-madura', '"Madura Strait" OR "Selat Madura"'],
   ['daerah-jatim', '("East Java" OR "Jawa Timur") AND (mangrove OR "coral reef" OR seagrass OR "blue carbon" OR coastal)'],
 ];
