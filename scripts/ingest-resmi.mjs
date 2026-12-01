@@ -6,15 +6,17 @@ const DRY = process.env.DRY_RUN === '1';
 if (!DRY && (!SUPABASE_URL || !SUPABASE_SERVICE_KEY)) { console.error('Env Supabase belum diisi'); process.exit(1); }
 
 // Portal CKAN. Tambah baris baru di sini untuk menambah sumber.
+const DAERAH = '(mangrove OR pesisir OR perikanan OR kelautan OR wisata OR tambak OR ikan OR pantai OR laut OR garam)';
 const PORTALS = [
-  { id: 'satudata', base: 'https://katalog.satudata.go.id', wilayah: 'Indonesia' },
+  // Katalog nasional (CKAN). Memuat juga data kabupaten/kota yang dipanen: Situbondo, Banyuwangi, dan lainnya.
+  { id: 'nasional', base: 'https://katalog.data.go.id', wilayah: 'Indonesia',
+    terms: ['mangrove', 'terumbu karang', 'padang lamun', 'ekosistem pesisir', 'rehabilitasi mangrove', 'konservasi pesisir',
+      `situbondo AND ${DAERAH}`, `banyuwangi AND ${DAERAH}`, `"jawa timur" AND (mangrove OR pesisir OR kelautan OR "terumbu karang")`] },
   { id: 'jateng', base: 'https://data.jatengprov.go.id', wilayah: 'Jawa Tengah' },
   { id: 'kaltim', base: 'https://data.kaltimprov.go.id', wilayah: 'Kalimantan Timur' },
   { id: 'demak', base: 'https://data.demakkab.go.id', wilayah: 'Kabupaten Demak, Jawa Tengah' },
-  { id: 'jatim', base: 'https://opendata.jatimprov.go.id', wilayah: 'Jawa Timur' },
-  { id: 'banyuwangi', base: 'https://satudata.banyuwangikab.go.id', wilayah: 'Kabupaten Banyuwangi, Jawa Timur' },
 ];
-const TERMS = ['mangrove', 'terumbu karang', 'lamun', 'padang lamun', 'ekosistem pesisir', 'rehabilitasi mangrove', 'konservasi pesisir', 'wisata bahari', 'abrasi', 'situbondo', 'banyuwangi', 'pesisir', 'perikanan'];
+const TERMS = ['mangrove', 'terumbu karang', 'lamun', 'padang lamun', 'ekosistem pesisir', 'rehabilitasi mangrove', 'konservasi pesisir', 'wisata bahari', 'abrasi'];
 const strip = (s) => (s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
 
 const sb = (path, init = {}) => fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -39,6 +41,15 @@ async function ckan(portal, term, start) {
   throw err;
 }
 
+function wilayahDari(portal, p) {
+  if (portal.id !== 'nasional') return portal.wilayah;
+  const t = `${p.title || ''} ${p.organization?.title || ''} ${p.notes || ''}`.toLowerCase();
+  if (t.includes('situbondo')) return 'Kabupaten Situbondo, Jawa Timur';
+  if (t.includes('banyuwangi')) return 'Kabupaten Banyuwangi, Jawa Timur';
+  if (/jawa timur|jatim/.test(t)) return 'Jawa Timur';
+  return portal.wilayah;
+}
+
 function toRow(portal, p) {
   const res = p.resources || [];
   const fmts = [...new Set(res.map((x) => (x.format || '').toUpperCase()).filter(Boolean))];
@@ -49,7 +60,7 @@ function toRow(portal, p) {
     judul: strip(p.title) || p.name || '(tanpa judul)',
     deskripsi: strip(p.notes),
     organisasi: p.organization?.title || p.author || null,
-    wilayah: portal.wilayah,
+    wilayah: wilayahDari(portal, p),
     tema: (p.groups || []).map((g) => g.title).join(', ') || null,
     format: fmts,
     tautan: `${portal.base}/dataset/${p.name || p.id}`,
@@ -62,7 +73,7 @@ async function main() {
   let total = 0, gagal = 0;
   for (const portal of PORTALS) {
     const seen = new Map();
-    for (const term of TERMS) {
+    for (const term of portal.terms || TERMS) {
       try {
         for (let start = 0; start < 300; start += 100) {
           const res = await ckan(portal, term, start);
