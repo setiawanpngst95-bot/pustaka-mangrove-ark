@@ -36,7 +36,7 @@ async function ckan(portal, term, start) {
       const j = await r.json();
       if (!j.success) throw new Error('CKAN success=false');
       return j.result;
-    } catch (e) { err = e; if (/HTTP 4/.test(e.message)) break; await new Promise((ok) => setTimeout(ok, 2000 * (k + 1))); }
+    } catch (e) { err = e; if (e.cause) e.message += ` [${e.cause.code || e.cause.message}]`; if (/HTTP 4/.test(e.message)) break; await new Promise((ok) => setTimeout(ok, 2000 * (k + 1))); }
   }
   throw err;
 }
