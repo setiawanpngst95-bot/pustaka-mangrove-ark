@@ -11,8 +11,10 @@ const PORTALS = [
   { id: 'jateng', base: 'https://data.jatengprov.go.id', wilayah: 'Jawa Tengah' },
   { id: 'kaltim', base: 'https://data.kaltimprov.go.id', wilayah: 'Kalimantan Timur' },
   { id: 'demak', base: 'https://data.demakkab.go.id', wilayah: 'Kabupaten Demak, Jawa Tengah' },
+  { id: 'jatim', base: 'https://opendata.jatimprov.go.id', wilayah: 'Jawa Timur' },
+  { id: 'banyuwangi', base: 'https://satudata.banyuwangikab.go.id', wilayah: 'Kabupaten Banyuwangi, Jawa Timur' },
 ];
-const TERMS = ['mangrove', 'terumbu karang', 'lamun', 'padang lamun', 'ekosistem pesisir', 'rehabilitasi mangrove', 'konservasi pesisir', 'wisata bahari', 'abrasi'];
+const TERMS = ['mangrove', 'terumbu karang', 'lamun', 'padang lamun', 'ekosistem pesisir', 'rehabilitasi mangrove', 'konservasi pesisir', 'wisata bahari', 'abrasi', 'situbondo', 'banyuwangi', 'pesisir', 'perikanan'];
 const strip = (s) => (s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
 
 const sb = (path, init = {}) => fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
